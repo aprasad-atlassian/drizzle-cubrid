@@ -3,7 +3,12 @@
 import { appendFileSync } from 'node:fs';
 import { createClient } from 'cubrid-client';
 
-const deadline = Date.now() + Number(process.argv[2] ?? 300) * 1000;
+const timeoutMs = Number(process.argv[2] ?? 300) * 1000;
+if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+	console.error('Timeout must be a positive, finite number of seconds.');
+	process.exit(1);
+}
+const deadline = Date.now() + timeoutMs;
 const config = {
 	host: process.env.CUBRID_TEST_HOST ?? '127.0.0.1',
 	port: Number(process.env.CUBRID_TEST_PORT ?? 33000),
