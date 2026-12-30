@@ -68,6 +68,24 @@ describe('parseMigrationSql', () => {
 		]);
 	});
 
+	it('tracks statements and diagnostics across CRLF, comments and quoted Unicode names', () => {
+		const text = [
+			'-- header; still a comment',
+			'CREATE TABLE "주문" (id INT);',
+			'/* no split; here */ SELECT "이름" FROM "주문";',
+			'  SELECT "이름", ? FROM "주문";',
+		].join('\r\n');
+		const { statements, issues } = parseMigrationSql(text, '0001_orders.sql');
+		expect(statements).toEqual([
+			{ sql: 'CREATE TABLE "주문" (id INT)', line: 2 },
+			{ sql: 'SELECT "이름" FROM "주문"', line: 3 },
+			{ sql: 'SELECT "이름", ? FROM "주문"', line: 4 },
+		]);
+		expect(issues).toEqual([
+			{ file: '0001_orders.sql', line: 4, column: 16, message: expect.stringContaining("'?' parameter") },
+		]);
+	});
+
 	it('accepts CUBRID forms that look like MySQL ones', () => {
 		expect(
 			messages(
